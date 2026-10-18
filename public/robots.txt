@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://okbit.in/sitemap.xml
+Sitemap: https://okbinfotech.com/sitemap.xml

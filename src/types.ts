@@ -20,22 +20,38 @@ export interface PricingPackage {
 
 export interface Testimonial {
   id: string;
-  name: string;
+  quote: string;
+  author: string;
   role: string;
   company: string;
-  avatar: string;
-  rating: number;
-  content: string;
+  projectTitle?: string;
+  avatar?: string;
+  rating?: number;
 }
 
 export interface Project {
   id: string;
-  title: string;
-  description: string;
-  category: string;
-  image: string;
-  tech: string[];
+  clientName: string;
+  clientCompany?: string;
+  projectTitle: string;
+  projectDescription: string;
+  status: "live" | "in-development" | "coming-soon";
+  industry: string;
+  servicesProvided: string[];
+  technology: string[];
+  projectImage?: string;
+  clientLogo?: string;
+  websiteUrl?: string;
   liveUrl?: string;
+  testimonial?: string;
+  testimonialAuthor?: string;
+  testimonialRole?: string;
+  testimonialPhoto?: string;
+  projectOutcome?: string;
+  featured?: boolean;
+  confidential?: boolean;
+  category: string;
+  summary?: string;
 }
 
 export interface FAQItem {

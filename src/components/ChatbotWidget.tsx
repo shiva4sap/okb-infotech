@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 
 export default function ChatbotWidget() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isQuitDialogOpen, setIsQuitDialogOpen] = useState(false);
   const [messages, setMessages] = useState<Array<{ sender: "user" | "bot"; text: string }>>([
     { sender: "bot", text: CHATBOT_RESPONSES.welcome }
   ]);
@@ -12,6 +13,19 @@ export default function ChatbotWidget() {
   const [isTyping, setIsTyping] = useState(false);
 
   const endOfChatRef = useRef<HTMLDivElement | null>(null);
+  const responseTimerRef = useRef<number | null>(null);
+
+  const quitChat = () => {
+    if (responseTimerRef.current !== null) {
+      window.clearTimeout(responseTimerRef.current);
+      responseTimerRef.current = null;
+    }
+    setMessages([{ sender: "bot", text: CHATBOT_RESPONSES.welcome }]);
+    setInputValue("");
+    setIsTyping(false);
+    setIsQuitDialogOpen(false);
+    setIsOpen(false);
+  };
 
   useEffect(() => {
     endOfChatRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -26,7 +40,7 @@ export default function ChatbotWidget() {
     setIsTyping(true);
 
     // Simulate AI system thinking and typing
-    setTimeout(() => {
+    responseTimerRef.current = window.setTimeout(() => {
       setIsTyping(false);
       let reply = "";
 
@@ -43,10 +57,11 @@ export default function ChatbotWidget() {
       } else if (query.includes("who are you") || query.includes("okb") || query.includes("company")) {
         reply = "We are OKB INFOTECH, Bangalore's premier software and WhatsApp automation solutions partner. We transform traditional business structures into digital growth engines!";
       } else {
-        reply = "Thank you for connecting with OKB Virtual Assistant! That's an interesting project spec. To get a comprehensive tech architecture estimate and direct pricing, please scroll to our **Contact Section** and submit an strategy ticket, or email us at **shiva4sap@gmail.com**!";
+        reply = "Thank you for connecting with OKB Virtual Assistant! That's an interesting project spec. To get a comprehensive tech architecture estimate and direct pricing, please scroll to our **Contact Section** and submit an strategy ticket, or email us at **admin@okbit.in**!";
       }
 
       setMessages(prev => [...prev, { sender: "bot", text: reply }]);
+      responseTimerRef.current = null;
     }, 900);
   };
 
@@ -54,10 +69,11 @@ export default function ChatbotWidget() {
     setMessages(prev => [...prev, { sender: "user", text: optionText }]);
     setIsTyping(true);
 
-    setTimeout(() => {
+    responseTimerRef.current = window.setTimeout(() => {
       setIsTyping(false);
-      const reply = CHATBOT_RESPONSES[optionId] || "Our team is ready to analyze your exact engineering requirements. Drop us a note on shiva4sap@gmail.com!";
+      const reply = CHATBOT_RESPONSES[optionId] || "Our team is ready to analyze your exact engineering requirements. Drop us a note on admin@okbit.in!";
       setMessages(prev => [...prev, { sender: "bot", text: reply }]);
+      responseTimerRef.current = null;
     }, 800);
   };
 
@@ -91,7 +107,7 @@ export default function ChatbotWidget() {
                 </div>
               </div>
               <button
-                onClick={() => setIsOpen(false)}
+                onClick={() => setIsQuitDialogOpen(true)}
                 className="p-1 rounded-lg hover:bg-white/15 text-white cursor-pointer"
                 aria-label="Close Chat"
               >
@@ -168,6 +184,50 @@ export default function ChatbotWidget() {
                 <Send className="w-4 h-4" />
               </button>
             </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isQuitDialogOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quit-chat-title"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-2xl dark:border-slate-800 dark:bg-slate-950"
+            >
+              <h2 id="quit-chat-title" className="text-lg font-bold text-slate-900 dark:text-white">
+                Quit this chat?
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Your current conversation will be cleared. You can start a fresh chat anytime.
+              </p>
+              <div className="mt-6 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsQuitDialogOpen(false)}
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={quitChat}
+                  className="rounded-xl bg-sky-600 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-sky-500"
+                >
+                  Quit Chat
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

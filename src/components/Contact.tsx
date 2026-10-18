@@ -1,258 +1,264 @@
 import React, { useState, useEffect } from "react";
-import { Mail, Phone, MapPin, Send, MessageSquare, CheckCircle, Sparkles, AlertCircle, X, ShieldAlert } from "lucide-react";
+import { Mail, Phone, Send, MessageSquare, CheckCircle, AlertCircle, X, ShieldAlert } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { sendCustomerAutoReply, sendInternalLead } from "../lib/emailjs";
+import type { LeadFormData } from "../lib/emailjs";
 
 interface ContactProps {
   selectedService: string;
   selectedPackage: string;
 }
 
-export default function Contact({ selectedService, selectedPackage }: ContactProps) {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    serviceType: "",
-    packageType: "",
-    desc: ""
-  });
+const emptyForm = {
+  name: "",
+  email: "",
+  phone: "",
+  serviceType: "",
+  packageType: "",
+  message: "",
+  website: "",
+};
 
+export default function Contact({ selectedService, selectedPackage }: ContactProps) {
+  const [formData, setFormData] = useState(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [toast, setToast] = useState<{ show: boolean; msg: string; type: "success" | "error" }>({
     show: false,
     msg: "",
-    type: "success"
+    type: "success",
   });
 
-  // Auto-dismiss toast
   useEffect(() => {
     if (toast.show) {
-      const timer = setTimeout(() => {
-        setToast(prev => ({ ...prev, show: false }));
+      const timer = window.setTimeout(() => {
+        setToast((prev) => ({ ...prev, show: false }));
       }, 5000);
-      return () => clearTimeout(timer);
+      return () => window.clearTimeout(timer);
     }
   }, [toast.show]);
 
-  // Sync selected options from other parts of the website
   useEffect(() => {
     if (selectedService) {
-      setFormData(prev => ({ ...prev, serviceType: selectedService }));
+      setFormData((prev) => ({ ...prev, serviceType: selectedService }));
     }
   }, [selectedService]);
 
   useEffect(() => {
     if (selectedPackage) {
-      setFormData(prev => ({ ...prev, packageType: selectedPackage }));
+      setFormData((prev) => ({ ...prev, packageType: selectedPackage }));
     }
   }, [selectedPackage]);
 
   const validateForm = (): boolean => {
-    const newErrors: Record<string, string> = {};
+    const nextErrors: Record<string, string> = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = "Full Name is required";
+      nextErrors.name = "Full name is required.";
     } else if (formData.name.trim().length < 2) {
-      newErrors.name = "Name must be at least 2 characters";
+      nextErrors.name = "Please enter at least 2 characters.";
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!formData.email.trim()) {
-      newErrors.email = "Business Email is required";
+      nextErrors.email = "Business email is required.";
     } else if (!emailRegex.test(formData.email.trim())) {
-      newErrors.email = "Please specify a valid business email address";
+      nextErrors.email = "Please enter a valid email address.";
     }
 
-    const phoneRegex = /^\+?[0-9\s\-()]{10,20}$/;
+    const phoneDigits = formData.phone.replace(/\D/g, "");
     if (!formData.phone.trim()) {
-      newErrors.phone = "Phone/Contact number is required";
-    } else if (!phoneRegex.test(formData.phone.trim().replace(/[\s\-()]+/g, ""))) {
-      newErrors.phone = "Standard 10-digit number is required (e.g., 9063523880)";
+      nextErrors.phone = "Phone number is required.";
+    } else if (phoneDigits.length < 10) {
+      nextErrors.phone = "Please enter a valid 10-digit phone number.";
     }
 
     if (!formData.serviceType.trim()) {
-      newErrors.serviceType = "Required system or service specification is required";
+      nextErrors.serviceType = "Please tell us the service or requirement.";
     }
 
-    if (!formData.desc.trim()) {
-      newErrors.desc = "Project specifications and goals are required";
-    } else if (formData.desc.trim().length < 10) {
-      newErrors.desc = "Please briefly outline your specifications (minimum 10 characters)";
+    if (!formData.message.trim()) {
+      nextErrors.message = "Project details are required.";
+    } else if (formData.message.trim().length < 15) {
+      nextErrors.message = "Please add a few more details about your requirement.";
     }
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    if (formData.website.trim()) {
+      nextErrors.website = "Unexpected form submission.";
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
+    if (loading) return;
+
+    if (formData.website.trim()) {
+      return;
+    }
+
     if (!validateForm()) {
       setToast({
         show: true,
-        msg: "Please correct the highlighted specification errors before logging ticket.",
-        type: "error"
+        msg: "Please correct the highlighted fields before submitting your request.",
+        type: "error",
       });
       return;
     }
 
     setLoading(true);
-    // Simulate API routing in 1.4 seconds with loader animation
-    setTimeout(() => {
-      setLoading(false);
-      setSubmitted(true);
+    setSubmitted(false);
+
+    const lead: LeadFormData = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
+      serviceType: formData.serviceType.trim(),
+      packageType: formData.packageType.trim() || "Not specified",
+      message: formData.message.trim(),
+    };
+
+    try {
+      await sendInternalLead(lead);
+
+      let successMessage = "Thank you! Your enquiry has been submitted successfully. Our team will get back to you shortly.";
+      try {
+        await sendCustomerAutoReply(lead);
+      } catch (error) {
+        const emailError = error as { status?: unknown; text?: unknown; message?: unknown };
+        console.error("EmailJS customer auto-reply failed:", {
+          status: emailError.status,
+          text: emailError.text,
+          message: emailError.message,
+          error,
+        });
+        successMessage = "Your enquiry was received successfully. We could not deliver the confirmation email, but our team will get back to you shortly.";
+      }
+
       setToast({
         show: true,
-        msg: "Your architecture consultation request has been logged successfully!",
-        type: "success"
+        msg: successMessage,
+        type: "success",
       });
-    }, 1400);
+      setFormData({ ...emptyForm });
+      setErrors({});
+      setSubmitted(true);
+    } catch (error) {
+      const emailError = error as { status?: unknown; text?: unknown; message?: unknown };
+      console.error("EmailJS internal lead notification failed:", {
+        status: emailError.status,
+        text: emailError.text,
+        message: emailError.message,
+        error,
+      });
+      setToast({
+        show: true,
+        msg: "Sorry, we couldn't submit your enquiry right now. Please try again or contact us directly.",
+        type: "error",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleReset = () => {
-    setFormData({
-      name: "",
-      email: "",
-      phone: "",
-      serviceType: "",
-      packageType: "",
-      desc: ""
-    });
+    setFormData({ ...emptyForm });
     setErrors({});
     setSubmitted(false);
+    setToast({ show: false, msg: "", type: "success" });
   };
 
   return (
-    <section
-      id="contact"
-      className="py-24 bg-white dark:bg-slate-950 transition-colors duration-300 border-t border-slate-100/50 dark:border-slate-850/30 relative"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
-          <span className="font-mono text-xs font-extrabold uppercase tracking-widest text-sky-600 dark:text-sky-400">
-            Strategy Session
+    <section id="contact" className="border-t border-slate-200/80 bg-white py-24 transition-colors duration-300 dark:border-slate-800 dark:bg-slate-950">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto mb-16 max-w-3xl text-center">
+          <span className="font-mono text-xs font-extrabold uppercase tracking-[0.22em] text-sky-600">
+            Request a free consultation
           </span>
-          <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Initiate Your Free Architecture Consultation
+          <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+            Tell us about your project
           </h2>
-          <div className="h-1.5 w-16 bg-gradient-to-r from-sky-505 to-indigo-500 rounded-full mx-auto" />
-          <p className="text-base text-slate-655 dark:text-slate-350 leading-relaxed font-sans">
-            Have operational bottlenecks? Let's trace out a solution blueprint. Complete the schedule ticket below for a customized walkthrough.
+          <div className="mx-auto mt-5 h-1.5 w-16 rounded-full bg-gradient-to-r from-sky-500 to-indigo-500" />
+          <p className="mt-5 text-base leading-relaxed text-slate-600 dark:text-slate-300">
+            We would love to understand your business goals, current challenges, and the type of digital solution that would help most.
           </p>
         </div>
 
-        {/* 2 Column Frame */}
-        <div className="grid lg:grid-cols-12 gap-12 items-start" id="contact-outer-block">
-          
-          {/* Left: Contact Info details & embedded map mock */}
-          <div className="lg:col-span- così lg:col-span-5 space-y-8 text-left" id="contact-info-block col-1">
-            <div className="space-y-6">
-              <h3 className="font-display font-extrabold text-xl text-slate-950 dark:text-white uppercase tracking-wider">
-                OKB Corporate Desk
-              </h3>
-              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Connect directly with our engineering team or visit our research workspace. We answer all verified corporate requests in under 12 hours.
+        <div className="grid items-start gap-12 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-5">
+            <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-900/60">
+              <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">Business contact</h3>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Connect with the OKB INFOTECH team for a practical discussion about your website, automation, CRM, or custom digital requirement.
               </p>
             </div>
 
-             {/* Info Cards Row */}
-             <div className="space-y-4" id="address-coordinates-cards">
-               {/* Contact Email */}
-               <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-900 bg-slate-50/50 dark:bg-slate-900/40 flex items-center gap-4">
-                 <div className="w-10 h-10 rounded-lg bg-sky-500/10 dark:bg-sky-500/5 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                   <Mail className="w-5 h-5" />
-                 </div>
-                 <div>
-                   <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-450 dark:text-slate-500 leading-none mb-1">
-                     Send Proposal Line
-                   </span>
-                   <a
-                     href="mailto:admin@okbit.in"
-                     className="text-sm font-semibold font-mono text-slate-800 dark:text-slate-200 hover:text-sky-500 transition-colors"
-                   >
-                     admin@okbit.in
-                   </a>
-                 </div>
-               </div>
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+                  <Mail className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Email</p>
+                  <a href="mailto:admin@okbit.in" className="text-sm font-semibold text-slate-800 transition hover:text-sky-600 dark:text-slate-200 dark:hover:text-sky-300">
+                    admin@okbit.in
+                  </a>
+                </div>
+              </div>
 
-               {/* Contact Telephone */}
-               <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-900 bg-slate-50/50 dark:bg-slate-900/40 flex items-center gap-4">
-                 <div className="w-10 h-10 rounded-lg bg-sky-500/10 dark:bg-sky-500/5 text-sky-600 dark:text-sky-450 flex items-center justify-center shrink-0">
-                   <Phone className="w-5 h-5" />
-                 </div>
-                 <div>
-                   <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-450 dark:text-slate-500 leading-none mb-1">
-                     Direct Tech Hotline
-                   </span>
-                   <a
-                     href="tel:+919063523880"
-                     className="text-sm font-semibold font-mono text-slate-800 dark:text-slate-200 hover:text-sky-500 transition-colors"
-                   >
-                     +91 9063523880
-                   </a>
-                 </div>
-               </div>
+              <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+                  <Phone className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Phone</p>
+                  <a href="tel:+919063523880" className="text-sm font-semibold text-slate-800 transition hover:text-sky-600 dark:text-slate-200 dark:hover:text-sky-300">
+                    +91 9063523880
+                  </a>
+                </div>
+              </div>
 
-               {/* Direct Support WhatsApp */}
-               <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-900 bg-emerald-500/5 dark:bg-emerald-500/5 flex items-center gap-4">
-                 <div className="w-10 h-10 rounded-lg bg-emerald-550/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                   <MessageSquare className="w-5 h-5" />
-                 </div>
-                 <div>
-                   <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-500 leading-none mb-1">
-                     Instant Chat channel
-                   </span>
-                   <a 
-                     href="https://wa.me/919063523880?text=Hello%20OKB%2520INFOTECH%2520team,%2520I'd%2520like%2520to%2520request%252520a%252520project%252520consultation!" 
-                     target="_blank" 
-                     rel="noreferrer" 
-                     className="text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-emerald-555 transition-colors"
-                   >
-                     Connect On WhatsApp Live
-                   </a>
-                 </div>
-               </div>
-
-             </div>
+              <div className="flex items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300">
+                  <MessageSquare className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">WhatsApp</p>
+                  <a href="https://wa.me/919063523880" target="_blank" rel="noreferrer" className="text-sm font-semibold text-slate-800 transition hover:text-emerald-700 dark:text-slate-200 dark:hover:text-emerald-300">
+                    Connect on WhatsApp
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Right: Consultation Request Ticket Form */}
-          <div className="lg:col-span-7 col-span-12" id="contact-form-block col-2">
-            <div className="rounded-2xl border border-slate-200/60 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-900/20 p-6 sm:p-8 text-left relative overflow-hidden">
-                        {/* Success / Error Toast notification banner positioned inside the form holder */}
+          <div className="lg:col-span-7">
+            <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/60 sm:p-8">
               <AnimatePresence>
                 {toast.show && (
                   <motion.div
-                    initial={{ opacity: 0, y: -15 }}
+                    initial={{ opacity: 0, y: -12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -15 }}
-                    className={`mb-6 p-4 rounded-xl border flex items-start gap-3 shadow-lg text-sm relative z-20 ${
+                    exit={{ opacity: 0, y: -12 }}
+                    className={`mb-6 flex items-start gap-3 rounded-2xl border p-4 text-sm ${
                       toast.type === "success"
-                        ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-300"
-                        : "bg-rose-500/15 border-rose-500/30 text-rose-800 dark:text-rose-350"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
+                        : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
                     }`}
                   >
-                    {toast.type === "success" ? (
-                      <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
-                    ) : (
-                      <ShieldAlert className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-                    )}
+                    {toast.type === "success" ? <CheckCircle className="mt-0.5 h-5 w-5" /> : <ShieldAlert className="mt-0.5 h-5 w-5" />}
                     <div className="flex-1">
-                      <p className="font-bold text-xs uppercase tracking-wider mb-0.5">
-                        {toast.type === "success" ? "System Notification" : "Validation Blocked"}
+                      <p className="text-[10px] font-bold uppercase tracking-[0.18em]">
+                        {toast.type === "success" ? "Success" : "Validation required"}
                       </p>
-                      <p className="text-xs opacity-90">{toast.msg}</p>
+                      <p className="mt-1">{toast.msg}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setToast(prev => ({ ...prev, show: false }))}
-                      className="p-1 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg text-slate-400 hover:text-slate-650 dark:hover:text-slate-300 transition-colors"
-                    >
-                      <X className="w-3.5 h-3.5" />
+                    <button type="button" onClick={() => setToast((prev) => ({ ...prev, show: false }))} className="rounded-lg p-1 text-slate-500 hover:bg-black/5 dark:text-slate-300 dark:hover:bg-white/5">
+                      <X className="h-4 w-4" />
                     </button>
                   </motion.div>
                 )}
@@ -261,247 +267,168 @@ export default function Contact({ selectedService, selectedPackage }: ContactPro
               <AnimatePresence mode="wait">
                 {!submitted ? (
                   <motion.form
+                    key="contact-form"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     onSubmit={handleSubmit}
                     className="space-y-5"
-                    id="quote-request-form"
                     noValidate
                   >
-                    {/* Form-level loading shimmer bar */}
-                    {loading && (
-                      <div className="absolute top-0 left-0 right-0 h-1 bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                        <div className="h-full bg-gradient-to-r from-sky-550 via-indigo-500 to-sky-655 animate-pulse w-full" style={{ animationDuration: "1s" }} />
-                      </div>
-                    )}
+                    <input type="text" name="website" value={formData.website} onChange={(e) => setFormData((prev) => ({ ...prev, website: e.target.value }))} className="hidden" aria-hidden="true" tabIndex={-1} autoComplete="off" />
 
-                    <div className="grid sm:grid-cols-2 gap-5">
-                      {/* Name */}
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex justify-between">
-                          <span>Client Name *</span>
-                          {errors.name && <span className="text-rose-500 text-[10px] uppercase font-bold">REQUIRED</span>}
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                          Full Name *
                         </label>
                         <input
                           type="text"
-                          required
                           value={formData.name}
-                          onChange={e => {
-                            setFormData(prev => ({ ...prev, name: e.target.value }));
-                            if (errors.name) setErrors(prev => ({ ...prev, name: "" }));
+                          onChange={(e) => {
+                            setFormData((prev) => ({ ...prev, name: e.target.value }));
+                            if (errors.name) setErrors((prev) => ({ ...prev, name: "" }));
                           }}
-                          placeholder="e.g. Anand Sharma"
-                          className={`w-full px-4 py-3 rounded-xl border bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-sky-500 transition-colors text-sm ${
-                            errors.name ? "border-rose-500/80 dark:border-rose-500/50" : "border-slate-250 dark:border-slate-800 focus:border-sky-500"
-                          }`}
+                          className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-500 dark:bg-slate-950 dark:text-white ${errors.name ? "border-rose-400" : "border-slate-200 dark:border-slate-700"}`}
+                          placeholder="Your name"
                         />
-                        {errors.name && (
-                          <p className="text-xs text-rose-500 font-medium flex items-center gap-1">
-                            <AlertCircle className="w-3 h-3 text-rose-400" /> {errors.name}
-                          </p>
-                        )}
+                        {errors.name && <p className="mt-2 flex items-center gap-1 text-xs text-rose-600 dark:text-rose-300"><AlertCircle className="h-3.5 w-3.5" /> {errors.name}</p>}
                       </div>
 
-                      {/* Email */}
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex justify-between">
-                          <span>Business Email *</span>
-                          {errors.email && <span className="text-rose-500 text-[10px] uppercase font-bold">INVALID</span>}
+                      <div>
+                        <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                          Email *
                         </label>
                         <input
                           type="email"
-                          required
                           value={formData.email}
-                          onChange={e => {
-                            setFormData(prev => ({ ...prev, email: e.target.value }));
-                            if (errors.email) setErrors(prev => ({ ...prev, email: "" }));
+                          onChange={(e) => {
+                            setFormData((prev) => ({ ...prev, email: e.target.value }));
+                            if (errors.email) setErrors((prev) => ({ ...prev, email: "" }));
                           }}
-                          placeholder="e.g. anand@company.com"
-                          className={`w-full px-4 py-3 rounded-xl border bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-sky-500 transition-colors text-sm ${
-                            errors.email ? "border-rose-500/80 dark:border-rose-500/50" : "border-slate-250 dark:border-slate-800 focus:border-sky-500"
-                          }`}
+                          className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-500 dark:bg-slate-950 dark:text-white ${errors.email ? "border-rose-400" : "border-slate-200 dark:border-slate-700"}`}
+                          placeholder="name@company.com"
                         />
-                        {errors.email && (
-                          <p className="text-xs text-rose-500 font-medium flex items-center gap-1">
-                            <AlertCircle className="w-3 h-3 text-rose-400" /> {errors.email}
-                          </p>
-                        )}
+                        {errors.email && <p className="mt-2 flex items-center gap-1 text-xs text-rose-600 dark:text-rose-300"><AlertCircle className="h-3.5 w-3.5" /> {errors.email}</p>}
                       </div>
                     </div>
 
-                    <div className="grid sm:grid-cols-2 gap-5">
-                      {/* Phone coordinates */}
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex justify-between">
-                          <span>Contact Number *</span>
-                          {errors.phone && <span className="text-rose-500 text-[10px] uppercase font-bold">REQUIRED</span>}
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                          Phone *
                         </label>
                         <input
                           type="tel"
-                          required
                           value={formData.phone}
-                          onChange={e => {
-                            setFormData(prev => ({ ...prev, phone: e.target.value }));
-                            if (errors.phone) setErrors(prev => ({ ...prev, phone: "" }));
+                          onChange={(e) => {
+                            setFormData((prev) => ({ ...prev, phone: e.target.value }));
+                            if (errors.phone) setErrors((prev) => ({ ...prev, phone: "" }));
                           }}
-                          placeholder="e.g. +91 9063523880"
-                          className={`w-full px-4 py-3 rounded-xl border bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-sky-500 transition-colors text-sm ${
-                            errors.phone ? "border-rose-500/80 dark:border-rose-500/50" : "border-slate-250 dark:border-slate-800 focus:border-sky-500"
-                          }`}
+                          className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-500 dark:bg-slate-950 dark:text-white ${errors.phone ? "border-rose-400" : "border-slate-200 dark:border-slate-700"}`}
+                          placeholder="+91 9063523880"
                         />
-                        {errors.phone && (
-                          <p className="text-xs text-rose-500 font-medium flex items-center gap-1">
-                            <AlertCircle className="w-3 h-3 text-rose-400" /> {errors.phone}
-                          </p>
-                        )}
+                        {errors.phone && <p className="mt-2 flex items-center gap-1 text-xs text-rose-600 dark:text-rose-300"><AlertCircle className="h-3.5 w-3.5" /> {errors.phone}</p>}
                       </div>
 
-                      {/* Packages Filter Selector context */}
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          Baseline Package Selected
+                      <div>
+                        <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                          Package (optional)
                         </label>
                         <select
                           value={formData.packageType}
-                          onChange={e => setFormData(prev => ({ ...prev, packageType: e.target.value }))}
-                          className="w-full px-4 py-3 rounded-xl border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:border-sky-500 transition-colors text-sm"
+                          onChange={(e) => setFormData((prev) => ({ ...prev, packageType: e.target.value }))}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                         >
-                          <option value="">Choose investment option...</option>
-                          <option value="Starter Package">Starter Package — ₹9,999</option>
-                          <option value="Business Package">Business Package — ₹24,999</option>
-                          <option value="Premium Automation Pack">Premium Automation Pack — ₹49,999</option>
-                          <option value="Enterprise Custom Solution">Enterprise Custom Solution — Tailor-Made</option>
+                          <option value="">Select a package</option>
+                          <option value="Starter Package">Starter Package</option>
+                          <option value="Business Package">Business Package</option>
+                          <option value="Premium Automation Pack">Premium Automation Pack</option>
+                          <option value="Custom solution">Custom solution</option>
                         </select>
                       </div>
                     </div>
 
-                    {/* Interactive service types maps */}
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex justify-between">
-                        <span>Required Solution / Tech Spec *</span>
-                        {errors.serviceType && <span className="text-rose-500 text-[10px] uppercase font-bold">REQUIRED</span>}
+                    <div>
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                        Service / Requirement *
                       </label>
                       <input
                         type="text"
-                        required
                         value={formData.serviceType}
-                        onChange={e => {
-                          setFormData(prev => ({ ...prev, serviceType: e.target.value }));
-                          if (errors.serviceType) setErrors(prev => ({ ...prev, serviceType: "" }));
+                        onChange={(e) => {
+                          setFormData((prev) => ({ ...prev, serviceType: e.target.value }));
+                          if (errors.serviceType) setErrors((prev) => ({ ...prev, serviceType: "" }));
                         }}
-                        placeholder="e.g. WhatsApp Automation / ERP Integration / AI Chatbot"
-                        className={`w-full px-4 py-3 rounded-xl border bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none transition-colors text-sm ${
-                          errors.serviceType ? "border-rose-500/80 dark:border-rose-500/50" : "border-slate-250 dark:border-slate-800 focus:border-sky-550"
-                        }`}
+                        className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-500 dark:bg-slate-950 dark:text-white ${errors.serviceType ? "border-rose-400" : "border-slate-200 dark:border-slate-700"}`}
+                        placeholder="Website, e-commerce, CRM, automation, etc."
                       />
-                      {errors.serviceType && (
-                        <p className="text-xs text-rose-500 font-medium flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3 text-rose-400" /> {errors.serviceType}
-                        </p>
-                      )}
+                      {errors.serviceType && <p className="mt-2 flex items-center gap-1 text-xs text-rose-600 dark:text-rose-300"><AlertCircle className="h-3.5 w-3.5" /> {errors.serviceType}</p>}
                     </div>
 
-                    {/* Specifications */}
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex justify-between">
-                        <span>Project Specifications / Message *</span>
-                        {errors.desc && <span className="text-rose-500 text-[10px] uppercase font-bold">TOO SHORT</span>}
+                    <div>
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                        Project description / message *
                       </label>
                       <textarea
-                        rows={4}
-                        required
-                        value={formData.desc}
-                        onChange={e => {
-                          setFormData(prev => ({ ...prev, desc: e.target.value }));
-                          if (errors.desc) setErrors(prev => ({ ...prev, desc: "" }));
+                        rows={5}
+                        value={formData.message}
+                        onChange={(e) => {
+                          setFormData((prev) => ({ ...prev, message: e.target.value }));
+                          if (errors.message) setErrors((prev) => ({ ...prev, message: "" }));
                         }}
-                        placeholder="Tell us about your business scope, timelines, or tools currently used in operations..."
-                        className={`w-full px-4 py-3 rounded-xl border bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none transition-colors text-sm resize-none ${
-                          errors.desc ? "border-rose-500/80 dark:border-rose-500/50" : "border-slate-250 dark:border-slate-800 focus:border-sky-500"
-                        }`}
+                        className={`w-full resize-none rounded-xl border bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-500 dark:bg-slate-950 dark:text-white ${errors.message ? "border-rose-400" : "border-slate-200 dark:border-slate-700"}`}
+                        placeholder="Tell us about your business, goals, timeline, and what you would like to improve."
                       />
-                      {errors.desc && (
-                        <p className="text-xs text-rose-500 font-medium flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3 text-rose-400" /> {errors.desc}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Action */}
-                    <div className="pt-2">
-                      <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full py-4 rounded-xl bg-gradient-to-r from-sky-600 via-indigo-600 to-sky-700 hover:from-sky-500 hover:via-indigo-500 hover:to-sky-600 text-white font-bold uppercase tracking-wider text-xs shadow-md shadow-sky-500/10 hover:shadow-sky-500/30 transition-all duration-300 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
-                        id="submit-consultation-btn"
-                      >
-                        {loading ? (
-                          <span className="flex items-center gap-2">
-                            <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                            </svg>
-                            Verifying Specifications...
-                          </span>
-                        ) : (
-                          <>
-                            Submit consultation ticket
-                            <Send className="w-3.5 h-3.5" />
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </motion.form>
-                ) : (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="py-12 px-4 text-center space-y-6"
-                    id="contact-success-panel"
-                  >
-                    <div className="w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
-                      <CheckCircle className="w-8 h-8 animate-bounce" />
-                    </div>
-
-                    <div className="space-y-3.5">
-                      <h3 className="font-display font-extrabold text-2xl text-slate-900 dark:text-white">
-                        Consultation Ticket Logged!
-                      </h3>
-                      <p className="max-w-md mx-auto text-sm text-slate-600 dark:text-slate-350 leading-relaxed font-sans">
-                        Thank you, <strong>{formData.name}</strong>. OKB INFOTECH's automatic reception log has generated a record matching your specifications.
-                      </p>
-                    </div>
-
-                    {/* Interactive automated feedback block dummy API integration */}
-                    <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800 text-left space-y-3 dark:text-slate-300">
-                      <div className="flex items-center gap-2 text-xs font-bold text-sky-600 dark:text-sky-400">
-                        <Sparkles className="w-4 h-4 text-sky-400 animate-spin" style={{ animationDuration: "3s" }} /> 
-                        OKB AUTORECEIVER SYSTEM LOG
-                      </div>
-                      <div className="font-mono text-xs space-y-1.5 leading-relaxed text-slate-600 dark:text-slate-350">
-                        <div><strong className="text-slate-850 dark:text-slate-250">Target Routing:</strong> admin@okbit.in</div>
-                        <div><strong className="text-slate-850 dark:text-slate-250">Priority Code:</strong> OKB-BLUE-PRIORITY-2026</div>
-                        <div><strong className="text-slate-850 dark:text-slate-250">Verification SLA:</strong> Instant automatic response generated. Our lead technician will review this specification and follow up via <span className="underline">{formData.email}</span> within 12 hours.</div>
-                      </div>
+                      {errors.message && <p className="mt-2 flex items-center gap-1 text-xs text-rose-600 dark:text-rose-300"><AlertCircle className="h-3.5 w-3.5" /> {errors.message}</p>}
                     </div>
 
                     <button
-                      onClick={handleReset}
-                      className="px-6 py-2.5 rounded-lg border border-slate-250 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 text-xs font-bold uppercase tracking-wider text-slate-655 dark:text-slate-300 transition-colors cursor-pointer"
+                      type="submit"
+                      disabled={loading}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-5 py-4 text-[11px] font-bold uppercase tracking-[0.18em] text-white transition hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      Submit Another Query Table
+                      {loading ? (
+                        <>
+                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                          Sending request...
+                        </>
+                      ) : (
+                        <>
+                          Send enquiry
+                          <Send className="h-4 w-4" />
+                        </>
+                      )}
+                    </button>
+                  </motion.form>
+                ) : (
+                  <motion.div
+                    key="success-state"
+                    initial={{ opacity: 0, scale: 0.98 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex flex-col items-center justify-center py-10 text-center"
+                  >
+                    <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-200">
+                      <CheckCircle className="h-8 w-8" />
+                    </div>
+                    <h3 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Thank you for your enquiry</h3>
+                    <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                      Your consultation request has been sent successfully. The OKB team will review it and get back to you as soon as possible.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="mt-8 rounded-xl border border-slate-200 bg-white px-5 py-3 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
+                    >
+                      Send another enquiry
                     </button>
                   </motion.div>
                 )}
               </AnimatePresence>
-
             </div>
           </div>
-
         </div>
-
       </div>
     </section>
   );

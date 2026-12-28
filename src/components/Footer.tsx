@@ -29,9 +29,10 @@ export default function Footer({ scrollToSection }: FooterProps) {
             <ul className="mt-5 space-y-3 text-sm text-slate-400">
               {[
                 ["Home", "home"],
-                ["About", "about"],
                 ["Services", "services"],
                 ["Our Work", "work"],
+                ["LOB", "lob"],
+                ["FAQ", "faq"],
                 ["Contact", "contact"],
               ].map(([label, id]) => (
                 <li key={id}>

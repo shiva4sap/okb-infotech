@@ -101,7 +101,7 @@ export default function ChatbotWidget() {
                   <div className="flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     <span className="text-[10px] font-mono font-bold text-slate-100 uppercase tracking-widest leading-none">
-                      AI agent active
+                      Here to help
                     </span>
                   </div>
                 </div>
@@ -173,7 +173,7 @@ export default function ChatbotWidget() {
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Ask OKB AI Bot something..."
+                placeholder="Ask us a question..."
                 className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:border-sky-500 text-xs text-slate-900 dark:text-white"
               />
               <button
@@ -235,12 +235,12 @@ export default function ChatbotWidget() {
       {/* Main floating bouncer launch bubble */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-13.5 h-13.5 rounded-full bg-gradient-to-tr from-sky-600 via-sky-600 to-indigo-650 hover:from-sky-500 hover:to-indigo-500 text-white shadow-xl shadow-sky-500/20 hover:scale-107 transition-transform duration-300 flex items-center justify-center relative cursor-pointer"
+        className="relative flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-slate-950 text-white shadow-lg transition hover:bg-sky-800 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100"
         id="chatbot-launch-bubble"
-        title="Open AI Chat Assistant"
+        title="Chat with OKB INFOTECH"
+        aria-label="Chat with OKB INFOTECH"
       >
-        <MessageSquare className="w-6 h-6 absolute" />
-        <span className="absolute top-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-950" />
+        <MessageSquare className="h-5 w-5" />
       </button>
     </div>
   );

@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from "react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
-import About from "./components/About";
 import Services from "./components/Services";
-import Process from "./components/Process";
-import Industries from "./components/Industries";
 import Portfolio from "./components/Portfolio";
+import LOB from "./components/LOB";
 import FAQ from "./components/FAQ";
 import Contact from "./components/Contact";
 import ChatbotWidget from "./components/ChatbotWidget";
@@ -42,7 +40,7 @@ export default function App() {
     const handleScroll = () => {
       setBackToTop(window.scrollY > 500);
 
-      const sections = ["home", "about", "services", "process", "work", "faq", "contact"];
+      const sections = ["home", "services", "work", "lob", "faq", "contact"];
       const scrollPosition = window.scrollY + 160;
 
       for (const section of sections) {
@@ -93,31 +91,9 @@ export default function App() {
 
       <main id="main-content-flow" className="w-full">
         <Hero scrollToSection={scrollToSection} />
-
-        <section className="border-y border-slate-200/80 bg-slate-900 text-white" id="ticker-strip">
-          <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="flex items-center gap-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-200">
-                  Business-focused digital solutions for startups and SMEs
-                </p>
-              </div>
-              <button
-                onClick={() => scrollToSection("contact")}
-                className="inline-flex w-fit items-center justify-center rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.18em] text-white transition hover:bg-white/10"
-              >
-                Book a Free Consultation
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <About />
         <Services scrollToSection={scrollToSection} setSelectedService={setSelectedService} />
-        <Process />
-        <Industries />
         <Portfolio />
+        <LOB scrollToSection={scrollToSection} />
         <FAQ />
         <Contact selectedService={selectedService} selectedPackage="" />
       </main>

@@ -28,9 +28,9 @@ export default function Navbar({
 
   const navLinks = [
     { label: "Home", id: "home" },
-    { label: "About", id: "about" },
     { label: "Services", id: "services" },
     { label: "Our Work", id: "work" },
+    { label: "LOB", id: "lob" },
     { label: "FAQ", id: "faq" },
     { label: "Contact", id: "contact" },
   ];
@@ -70,7 +70,7 @@ export default function Navbar({
             </div>
           </button>
 
-          <nav className="hidden items-center gap-1 lg:flex" id="desktop-nav">
+          <nav className="hidden items-center gap-1 xl:flex" id="desktop-nav">
             {navLinks.map((link) => (
               <button
                 key={link.id}
@@ -93,7 +93,7 @@ export default function Navbar({
             ))}
           </nav>
 
-          <div className="hidden items-center gap-3 lg:flex" id="nav-actions">
+          <div className="hidden items-center gap-3 xl:flex" id="nav-actions">
             <button
               onClick={toggleDarkMode}
               className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -104,14 +104,14 @@ export default function Navbar({
             </button>
             <button
               onClick={() => scrollToSection("contact")}
-              className="rounded-xl bg-sky-600 px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-white shadow-lg shadow-sky-600/15 transition hover:bg-sky-500"
+              className="rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-800"
               id="nav-consult-cta"
             >
-              Book a Free Consultation
+              Let's talk
             </button>
           </div>
 
-          <div className="flex items-center gap-3 lg:hidden" id="nav-mobile-trigger-container">
+          <div className="flex items-center gap-3 xl:hidden" id="nav-mobile-trigger-container">
             <button
               onClick={toggleDarkMode}
               className="rounded-lg border border-slate-200 bg-white p-2 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
@@ -137,7 +137,7 @@ export default function Navbar({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 lg:hidden"
+            className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 xl:hidden"
             id="mobile-drawer"
           >
             <div className="space-y-2 px-4 pb-6 pt-3">
@@ -164,7 +164,7 @@ export default function Navbar({
                 }}
                 className="mt-2 w-full rounded-xl bg-sky-600 px-4 py-3 text-center text-[11px] font-bold uppercase tracking-[0.18em] text-white"
               >
-                Book a Free Consultation
+                Let's talk
               </button>
             </div>
           </motion.div>

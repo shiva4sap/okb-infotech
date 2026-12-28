@@ -4,7 +4,7 @@ import { FAQS } from "../data";
 import { motion, AnimatePresence } from "motion/react";
 
 export default function FAQ() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const toggleFAQ = (index: number) => {
     setOpenIndex(openIndex === index ? null : index);
@@ -13,26 +13,25 @@ export default function FAQ() {
   return (
     <section
       id="faq"
-      className="py-24 bg-slate-50 dark:bg-slate-900/40 transition-colors duration-300 border-t border-slate-100/50 dark:border-slate-850/30 relative"
+      className="border-t border-slate-200 bg-slate-50 py-14 transition-colors duration-300 dark:border-slate-800 dark:bg-slate-900/40 sm:py-16"
     >
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto space-y-4 mb-16">
-          <span className="font-mono text-xs font-extrabold uppercase tracking-widest text-sky-600 dark:text-sky-400">
-            Frictionless Answers
+        <div className="mx-auto mb-8 max-w-2xl space-y-3 text-center">
+          <span className="text-xs font-bold uppercase tracking-[0.2em] text-sky-700 dark:text-sky-400">
+            A few quick answers
           </span>
-          <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Frequently Asked Questions
+          <h2 className="font-display text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-4xl dark:text-white">
+            Before we get started
           </h2>
-          <div className="h-1.5 w-16 bg-gradient-to-r from-sky-505 to-indigo-500 rounded-full mx-auto" />
-          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-sans">
-            Have query lines about domain mappings, security, or payment milestones? Here is a basic overview.
+          <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+            A few things clients usually ask us.
           </p>
         </div>
 
         {/* Accordions Stack */}
-        <div className="space-y-4 text-left" id="faq-accordions">
+        <div className="space-y-2 text-left" id="faq-accordions">
           {FAQS.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (

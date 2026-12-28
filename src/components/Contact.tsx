@@ -173,18 +173,17 @@ export default function Contact({ selectedService, selectedPackage }: ContactPro
   };
 
   return (
-    <section id="contact" className="border-t border-slate-200/80 bg-white py-24 transition-colors duration-300 dark:border-slate-800 dark:bg-slate-950">
+    <section id="contact" className="border-t border-slate-200 bg-white py-16 transition-colors duration-300 dark:border-slate-800 dark:bg-slate-950 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-16 max-w-3xl text-center">
-          <span className="font-mono text-xs font-extrabold uppercase tracking-[0.22em] text-sky-600">
-            Request a free consultation
+        <div className="mx-auto mb-10 max-w-3xl text-center">
+          <span className="text-xs font-bold uppercase tracking-[0.2em] text-sky-700 dark:text-sky-400">
+            Get in touch
           </span>
-          <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-            Tell us about your project
+          <h2 className="mt-3 font-display text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-4xl dark:text-white">
+            What are you working on?
           </h2>
-          <div className="mx-auto mt-5 h-1.5 w-16 rounded-full bg-gradient-to-r from-sky-500 to-indigo-500" />
-          <p className="mt-5 text-base leading-relaxed text-slate-600 dark:text-slate-300">
-            We would love to understand your business goals, current challenges, and the type of digital solution that would help most.
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
+            Share a little about your project. We’ll get back to you to discuss the next steps.
           </p>
         </div>
 

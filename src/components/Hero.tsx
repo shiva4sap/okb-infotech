@@ -27,10 +27,11 @@ export default function Hero({ scrollToSection }: HeroProps) {
             Independent digital studio · India
           </p>
           <h1 className="mt-6 max-w-2xl font-display text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-[3.6rem] dark:text-white">
-            Digital tools that make business simpler.
+            Make digital work{" "}
+            <span className="text-sky-700 dark:text-sky-400">for your business.</span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg dark:text-slate-300">
-            We build thoughtful websites, online stores, and custom systems around the way your team works — then stay close through launch and beyond.
+            Websites, online stores, and custom software built around your goals.
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
@@ -38,23 +39,17 @@ export default function Hero({ scrollToSection }: HeroProps) {
               onClick={() => scrollToSection("contact")}
               className="group inline-flex items-center gap-3 rounded-lg bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-sky-700 dark:bg-white dark:text-slate-950 dark:hover:bg-sky-100"
             >
-              Start a conversation
+              Let's talk
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </button>
             <button
               onClick={() => scrollToSection("work")}
               className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-5 py-3.5 text-sm font-semibold text-slate-800 transition hover:border-slate-500 hover:bg-white/70 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-900"
             >
-              Explore our work
+              View our work
               <ArrowDownRight className="h-4 w-4" />
             </button>
           </div>
-
-          <p className="mt-8 text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400">
-            Websites <span className="px-1.5 text-sky-600">/</span> E-commerce{" "}
-            <span className="px-1.5 text-sky-600">/</span> Business software{" "}
-            <span className="px-1.5 text-sky-600">/</span> Automation
-          </p>
         </motion.div>
 
         <motion.div
@@ -65,14 +60,9 @@ export default function Hero({ scrollToSection }: HeroProps) {
         >
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_70px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-7">
             <div className="flex items-end justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-                  A selection of recent work
-                </p>
-                <h2 className="mt-1 font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                  Made for real businesses.
-                </h2>
-              </div>
+              <h2 className="font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
+                Selected work
+              </h2>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -101,7 +91,7 @@ export default function Hero({ scrollToSection }: HeroProps) {
               onClick={() => scrollToSection("work")}
               className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-sky-700 transition hover:text-sky-900 dark:text-sky-400 dark:hover:text-sky-300"
             >
-              See all selected work <ArrowRight className="h-4 w-4" />
+              Explore the portfolio <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </motion.div>
